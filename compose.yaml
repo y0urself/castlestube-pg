@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    network_mode: none
+    environment:
+      POSTGRES_DB: castle
+      POSTGRES_USER: lab
+      # Dieses Passwort ist nur für den isolierten Übungscontainer gedacht.
+      POSTGRES_PASSWORD: castle-lab-nur-lokal
+      PSQL_PAGER: cat
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - ./uebungen:/lab:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -q -h 127.0.0.1 -U lab -d castle &&
+          psql -X -U lab -d castle -Atqc 'SELECT 1 FROM public.parts LEFT JOIN lager.lose_teile ON false LIMIT 1' | grep -qx 1
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+volumes:
+  pgdata:

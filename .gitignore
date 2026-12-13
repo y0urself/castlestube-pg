@@ -1,0 +1,36 @@
+# Persönliche Bestände und Katalogdownloads
+*.csv
+*.csv.*
+!/beispiele/sets.csv
+!/beispiele/teile.csv
+/daten/
+/data/
+/lager/
+/downloads/
+*.xml
+*.bsx
+*.io
+*.xlsx
+
+# Lokale PostgreSQL-Daten und Backups
+/pgdata/
+/backups/
+*.dump
+*.backup
+*.sql.gz
+/*.sql
+*.zip
+*.tar
+*.tar.gz
+
+# Lokale Konfiguration und Python
+.env
+.env.*
+!.env.example
+compose.override.yml
+compose.override.yaml
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
