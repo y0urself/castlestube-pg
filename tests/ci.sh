@@ -26,7 +26,6 @@ expect() {
 docker compose config --quiet
 docker compose up -d --wait --wait-timeout 180
 expect '500000|12075025' 'SELECT count(*),sum(unit_cents) FROM price_history'
-psql_lab castle -f /migrations/001_english.sql
 expect 'Masonry brick 1x2|150' 'SELECT shape, on_hand FROM parts WHERE id=42'
 expect 'Chapel|Keep' "SELECT string_agg(name, '|' ORDER BY id) FROM modules WHERE status='planned'"
 psql_lab castle -f /lab/shopping_list.sql

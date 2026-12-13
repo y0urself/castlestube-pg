@@ -39,8 +39,7 @@ def copy_csv(script, stream, table, columns, local=False):
     header = [s.lower().strip() for s in next(csv.reader([first_line], delimiter=delimiter), [])]
     rows = csv.reader(stream, delimiter=delimiter, strict=True)
     if local:
-        # Accept the previous set CSV header when importing an existing collection.
-        aliases = {'part': 'part_num', 'color': 'color_id', 'zerlegt': 'disassembled'}
+        aliases = {'part': 'part_num', 'color': 'color_id'}
         header = [aliases.get(c, c) for c in header]
     if len(set(header)) != len(header) or not set(columns) <= set(header):
         raise ValueError(f'{table}: check the header. Required columns include {", ".join(columns)}.')

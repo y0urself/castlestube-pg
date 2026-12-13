@@ -6,9 +6,6 @@
 /data/
 /inventory/
 /downloads/
-# Keep data directories from earlier checkouts private.
-/daten/
-/lager/
 *.xml
 *.bsx
 *.io

@@ -16,8 +16,6 @@ python3 import_data.py catalog
 docker compose exec db psql -U lab -d castle
 ```
 
-If you already have a volume from the original German version, follow the [upgrade instructions](#upgrade-an-existing-volume) before importing data.
-
 Compose starts an isolated PostgreSQL server with sample data. The importer verifies each file against the [catalog manifest](catalog/manifest.json) and loads all five tables using `COPY`. After cloning the repository and pulling the PostgreSQL image, you can work offline. Neither the importer nor the CI pipeline contacts Rebrickable.
 
 Run this command inside `psql` to see which colors of part `98283` appear in Dustmark Keep.
@@ -38,18 +36,6 @@ The [five exercises](EXERCISES.md) also work without importing the catalog. See 
 | `\d parts` | Show columns, constraints and indexes |
 | `\timing` | Toggle query timing |
 | `\q` | Return to your shell |
-
-## Upgrade an existing volume
-
-Skip this section for a fresh installation. If your volume predates the English schema, keep the same project directory and volume. Close open transactions and back up your data first. From the project directory, run the following commands in order.
-
-```bash
-git pull --ff-only
-docker compose up -d --wait
-docker compose exec db psql -X -U lab -d castle -v ON_ERROR_STOP=1 -f /migrations/001_english.sql
-```
-
-The [migration](migrations/001_english.sql) renames the inventory objects and updates the original sample labels in a single transaction. It preserves stock counts, imported sets, loose parts and the catalog. Running it again on an upgraded database has no effect. Existing set CSV files still work with the old header. Use `disassembled` in new files.
 
 ## Explore the data
 

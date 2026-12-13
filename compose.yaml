@@ -12,13 +12,12 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
       - ./exercises:/lab:ro
-      - ./migrations:/migrations:ro
     healthcheck:
       test:
         - CMD-SHELL
         - >-
           pg_isready -q -h 127.0.0.1 -U lab -d castle &&
-          psql -X -U lab -d castle -v ON_ERROR_STOP=1 -Atqc 'SELECT 1 FROM rb.sets LIMIT 0'
+          psql -X -U lab -d castle -v ON_ERROR_STOP=1 -Atqc 'SELECT disassembled FROM inventory.sets LIMIT 0'
       interval: 3s
       timeout: 5s
       retries: 30
