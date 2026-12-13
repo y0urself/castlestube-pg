@@ -1,0 +1,26 @@
+{
+  "source": "https://rebrickable.com/downloads/",
+  "date": "2026-12-12",
+  "files": {
+    "colors.csv.gz": {
+      "rows": 275,
+      "sha256": "e84c995f5f2d2710242e8e0f4227879316ab801d4a93e168de2b982e712cce80"
+    },
+    "inventories.csv.gz": {
+      "rows": 48333,
+      "sha256": "90bf09583e32a22e911720bdbb3ad3b5ef6408338e6eb571141371f4f83ca187"
+    },
+    "inventory_parts.csv.gz": {
+      "rows": 1577496,
+      "sha256": "90b3f580c47f63b4153aa149be89282b72c911cc065a1f28b73fb0438dd609fa"
+    },
+    "parts.csv.gz": {
+      "rows": 65062,
+      "sha256": "d6c390ec164b4b2a980e113f0d4348b1aa96e955bda6dec791d32b98d2d55aec"
+    },
+    "sets.csv.gz": {
+      "rows": 28892,
+      "sha256": "c9c74034268fa97a1f399cee65e27ab6f7bb7bca43c3c6842add15c4e95edc23"
+    }
+  }
+}

@@ -34,3 +34,10 @@ __pycache__/
 *.py[cod]
 *.log
 .DS_Store
+
+# Nur die aufbereiteten öffentlichen Katalogtabellen versionieren
+!/katalog/colors.csv.gz
+!/katalog/inventories.csv.gz
+!/katalog/inventory_parts.csv.gz
+!/katalog/parts.csv.gz
+!/katalog/sets.csv.gz

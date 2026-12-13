@@ -21,7 +21,9 @@ py fuettern.py katalog
 docker compose exec db psql -U lab -d castle
 ```
 
-Der erste Befehl erzeugt PostgreSQL 16 mit Testdaten. Der zweite lädt fünf komprimierte CSV-Dateien direkt von Rebrickable und übergibt die Daten mit COPY an PostgreSQL. Dazu brauchst du weder Account noch API-Key. Der dritte öffnet die SQL-Konsole. Die Datenbank veröffentlicht keinen Host-Port.
+Der erste Befehl startet PostgreSQL 16 mit Testdaten. Der zweite prüft die SHA-256-Werte und Zeilenzahlen im [versionierten Katalog](katalog/manifest.json) und lädt die fünf Tabellen per COPY aus dem Checkout. Der dritte öffnet die SQL-Konsole. Die Datenbank veröffentlicht keinen Host-Port.
+
+Der Katalog stammt aus den [Datenbankexporten von Rebrickable](https://rebrickable.com/downloads/). Nach dem Klonen und dem ersten Download des PostgreSQL-Images läuft das Lab offline. Auch die CI ruft Rebrickable nicht auf.
 
 **In psql** kannst du jetzt die beiden Farben des Mauersteins abrufen.
 
@@ -40,7 +42,7 @@ Beim Test mit dem Datenstand vom 12. Dezember 2026 waren es 174 in Light Bluish 
 | `\timing` | Laufzeitmessung umschalten |
 | `\q` | Zur Shell zurückkehren |
 
-Ohne Internet kannst du nach dem ersten Image-Download den Katalog überspringen. Alle Aufgaben in [AUFGABEN.md](AUFGABEN.md) arbeiten auch nur mit den Übungsdaten. [LOESUNGEN.md](LOESUNGEN.md) enthält Erklärungen und Vergleichswerte.
+Die fünf Übungen in [AUFGABEN.md](AUFGABEN.md) funktionieren auch ohne Katalogimport. [LOESUNGEN.md](LOESUNGEN.md) enthält Erklärungen und Vergleichswerte.
 
 ## Drei getrennte Datenbereiche
 
@@ -103,10 +105,14 @@ Eine leere Spalte bedeutet hier „noch kein Bestand erfasst“. Wenn du nur ein
 
 ## Aktualisieren und anhalten
 
-- Für ein Update wiederhole `py fuettern.py katalog`. Die Dateien werden vor dem ersten Datenbankzugriff vollständig eingelesen. Beim Austausch der Katalogtabellen können andere Abfragen kurz warten. Offene Transaktionen vorher beenden.
-- Bei Downloadproblemen kannst du von [Rebrickable](https://rebrickable.com/downloads/) die Dateien `parts.csv.gz`, `colors.csv.gz`, `sets.csv.gz`, `inventories.csv.gz` und `inventory_parts.csv.gz` gemeinsam herunterladen. Lege sie unverändert unter `daten/` ab und verwende `py fuettern.py katalog --ordner daten`.
+- Nach einem Katalogupdate im Repo kannst du den neuen Stand mit `git pull --ff-only` und `py fuettern.py katalog` einspielen. Der Import ersetzt die Katalogtabellen in einer Transaktion. Beende vorher offene Transaktionen, weil sie das Update sonst blockieren können.
+- Wie du eigene Rebrickable-Exporte einliest oder den versionierten Datenstand aktualisierst, steht in [katalog/README.md](katalog/README.md).
 - Mit `docker compose stop` pausierst du die Datenbank. `docker compose up -d --wait` startet sie wieder. Bei Startproblemen helfen `docker compose ps` und `docker compose logs db`. Die SQL-Dateien unter `init/` laufen beim ersten Start mit leerem Datenverzeichnis.
 - Die Daten liegen in einem Docker-Volume. **Das Löschen des Volumes entfernt auch die eigene Sammlung.** Bewahre deine CSV-Dateien separat auf und übe ein Backup, bevor du mit echten Beständen experimentierst. Das feste Übungspasswort und der administrative Benutzer sind für das isolierte lokale Lab gedacht.
+
+## Integrationstest
+
+Mit `bash tests/ci.sh` startet ein separates Compose-Projekt mit einem frischen Volume. Der Test prüft Beispieldaten, WAL-Übung, Katalogimport, wiederholte Bestandsimporte, Rollback bei einer ungültigen Zeile und eine Wiederherstellung in eine zweite Datenbank. Das Test-Volume wird anschließend entfernt. Deine laufende Übungsdatenbank bleibt erhalten.
 
 ## Quellen zum Nachlesen
 
