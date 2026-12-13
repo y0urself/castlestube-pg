@@ -1,4 +1,4 @@
--- Unveränderte Abfrage für beide Messungen. Alle Werte sind Stückpreise in Cent.
+-- Run the same query before and after indexing. Unit prices are in cents.
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT observed_on, unit_cents
 FROM price_history

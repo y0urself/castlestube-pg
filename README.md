@@ -1,60 +1,67 @@
 # castlestube-pg
 
-**CastleStube · PostgreSQL zum Anfassen**
+A hands-on PostgreSQL 16 lab for CastleStube. Plan a castle build, diagnose a slow price query, trace a lock, and test a database restore.
 
-**Reichen die hellgrauen Mauersteine aus Dustmark Keep für Kapelle und Bergfried?** Die Stückliste des Sets kommt aus Rebrickable. Den Bedarf der beiden Burgmodule habe ich für die Übung erfunden. Dein Set darf im Regal bleiben.
+**Does Dustmark Keep contain enough Light Bluish Gray masonry bricks to build both the chapel and the keep?** Use a real set inventory from Rebrickable and two fictional building plans to find out.
 
-## Start in PowerShell, WSL oder Linux
+## Quick start
 
-Klone das Repository oder entpacke das ZIP und wechsle in den Ordner mit `compose.yaml`.
+You need Docker with Compose v2 and Python 3.9 or later on the host. The scripts use only the Python standard library. On Windows, use `py` in place of `python3` if you use the Python launcher.
 
 ```bash
 git clone https://github.com/y0urself/castlestube-pg.git
 cd castlestube-pg
-```
-
-Du brauchst Docker mit aktuellem Compose v2. Für den Import brauchst du zusätzlich Python 3.9 oder neuer auf dem Host. Es gibt keine pip-Abhängigkeiten. In WSL oder Linux kannst du `python3` anstelle von `py` verwenden.
-
-```powershell
 docker compose up -d --wait
-py fuettern.py katalog
+python3 import_data.py catalog
 docker compose exec db psql -U lab -d castle
 ```
 
-Der erste Befehl startet PostgreSQL 16 mit Testdaten. Der zweite prüft die SHA-256-Werte und Zeilenzahlen im [versionierten Katalog](katalog/manifest.json) und lädt die fünf Tabellen per COPY aus dem Checkout. Der dritte öffnet die SQL-Konsole. Die Datenbank veröffentlicht keinen Host-Port.
+If you already have a volume from the original German version, follow the [upgrade instructions](#upgrade-an-existing-volume) before importing data.
 
-Der Katalog stammt aus den [Datenbankexporten von Rebrickable](https://rebrickable.com/downloads/). Nach dem Klonen und dem ersten Download des PostgreSQL-Images läuft das Lab offline. Auch die CI ruft Rebrickable nicht auf.
+Compose starts an isolated PostgreSQL server with sample data. The importer verifies each file against the [catalog manifest](catalog/manifest.json) and loads all five tables using `COPY`. After cloning the repository and pulling the PostgreSQL image, you can work offline. Neither the importer nor the CI pipeline contacts Rebrickable.
 
-**In psql** kannst du jetzt die beiden Farben des Mauersteins abrufen.
+Run this command inside `psql` to see which colors of part `98283` appear in Dustmark Keep.
 
 ```sql
 \i /lab/dustmark.sql
 ```
 
-Beim Test mit dem Datenstand vom 12. Dezember 2026 waren es 174 in Light Bluish Gray und 110 in Dark Tan. Unter `uebungen/dustmark.sql` findest du die Abfrage. Dein erster Auftrag ist, den Bedarf für beide geplanten Module zu summieren und die Fehlmenge in Light Bluish Gray zu berechnen. Die Lösung liegt in `uebungen/vergleich.sql`.
+The December 12, 2026 snapshot lists 174 Light Bluish Gray bricks and 110 Dark Tan ones. Try adding up the planned modules' requirements for color `71`. How many more bricks would you need if this set were your only source? Compare your result with [the query](exercises/compare_set.sql) or run `\i /lab/compare_set.sql`.
 
-| psql-Befehl | Funktion |
+The [five exercises](EXERCISES.md) also work without importing the catalog. See [solutions](SOLUTIONS.md) for explanations and sample results.
+
+| In psql | What it does |
 | --- | --- |
-| `\dt` | Übungstabellen auflisten |
-| `\dt rb.*` | Katalogtabellen anzeigen |
-| `\d rb.set_parts` | Aufbau der Sicht für Stücklisten zeigen |
-| `\d parts` | Spalten, Constraints und Indizes anzeigen |
-| `\timing` | Laufzeitmessung umschalten |
-| `\q` | Zur Shell zurückkehren |
+| `\dt` | List the sample tables |
+| `\dt rb.*` | List the catalog tables |
+| `\d rb.set_parts` | Inspect the view of parts in each set |
+| `\d parts` | Show columns, constraints and indexes |
+| `\timing` | Toggle query timing |
+| `\q` | Return to your shell |
 
-Die fünf Übungen in [AUFGABEN.md](AUFGABEN.md) funktionieren auch ohne Katalogimport. [LOESUNGEN.md](LOESUNGEN.md) enthält Erklärungen und Vergleichswerte.
+## Upgrade an existing volume
 
-## Drei getrennte Datenbereiche
+Skip this section for a fresh installation. If your volume predates the English schema, keep the same project directory and volume. Close open transactions and back up your data first. From the project directory, run the following commands in order.
 
-| Bereich | Inhalt | Was sich bei einem Katalogimport ändert |
+```bash
+git pull --ff-only
+docker compose up -d --wait
+docker compose exec db psql -X -U lab -d castle -v ON_ERROR_STOP=1 -f /migrations/001_english.sql
+```
+
+The [migration](migrations/001_english.sql) renames the inventory objects and updates the original sample labels in a single transaction. It preserves stock counts, imported sets, loose parts and the catalog. Running it again on an upgraded database has no effect. Existing set CSV files still work with the old header. Use `disassembled` in new files.
+
+## Explore the data
+
+| Schema | Contents | Effect of a catalog import |
 | --- | --- | --- |
-| `public` | 100 Beispielkombinationen aus Teil und Farbe, fünf Burgmodule und 500.000 fiktive Tagespreise | Bleibt unverändert |
-| `rb` | Teile, Farben, Sets, Inventarversionen und Einzelpositionen von Rebrickable | Wird in einer Transaktion ersetzt |
-| `lager` | Eigene Sets und lose Teile, anfangs leer | Deine Eingaben bleiben erhalten. Die berechnete Menge aus zerlegten Sets folgt dem aktuellen Katalog |
+| `public` | 100 sample part and color combinations, five modules and 500,000 simulated daily prices | Unchanged |
+| `rb` | Rebrickable parts, colors, sets, inventory versions and inventory rows | Replaced in one transaction |
+| `inventory` | Your sets and loose parts, initially empty | Your entries stay intact. The available quantities from disassembled sets reflect the new catalog |
 
-Ein Teil braucht zwei Schlüssel. `98283` bezeichnet den Mauerstein, `71` seine hellgraue Farbe im Rebrickable-Katalog. Die interne Übungs-ID `42` steht für genau diese Kombination. Teilenummern bleiben Text, weil sie Buchstaben und führende Nullen enthalten können. Die fiktiven Preise stammen aus dem SQL-Generator und sind keine Marktpreise.
+The lab uses `parts.id = 42` for the combination of part `98283` and color `71`. Part numbers are text because they may have leading zeros or letters. The price history is fictional.
 
-### Andere Sets finden
+Find other sets and their inventory versions with this query.
 
 ```sql
 SELECT s.set_num, s.name, s.year, i.version
@@ -63,57 +70,58 @@ WHERE s.name ILIKE '%black falcon%' OR s.set_num LIKE '910064-%'
 ORDER BY s.year DESC, s.set_num, i.version;
 ```
 
-Die Sicht `rb.set_parts` liefert die direkt erfassten Teile pro Inventarversion, ohne Ersatzteile. Sie zerlegt weder Minifiguren noch enthaltene Untersets in Einzelteile. Wähle genau eine Inventarversion. Die Summe kann deshalb von der Teilezahl auf der Verpackung abweichen. Für die Beispiele dient Version 1.
+Choose one inventory version per set. The examples use version 1. The `rb.set_parts` view includes directly listed parts, excludes spares and leaves minifigures and nested sets intact. Its totals can differ from the piece count on the box.
 
-## Eigener Bestand, ohne Großinventur
+## Add your own inventory
 
-Kopiere die CSV-Vorlagen aus `beispiele/` unter eigenen Namen in den Projektordner und passe die Kopien an. Die Vorlagen selbst sind öffentlich versioniert. Eigene CSV-Dateien, Katalogdownloads und Dumps werden von Git standardmäßig ignoriert. Importiere nur die Liste, die du führen möchtest. Zum Experimentieren reichen eine Setnummer oder eine einzige Schublade. Die folgenden Befehle laufen in der **Shell** nach dem Katalogimport.
+Start with one set or a single drawer. Copy the [set template](examples/sets.csv) or [parts template](examples/parts.csv) to the project root and edit the copy. The templates are tracked publicly. Git ignores personal CSV files, raw downloads and backups by default.
 
-```powershell
-py fuettern.py sets meine-sets.csv
-py fuettern.py teile meine-teile.csv
+After importing the catalog, run either or both commands in your shell.
+
+```bash
+python3 import_data.py sets my-sets.csv
+python3 import_data.py parts my-parts.csv
 ```
 
-- **Sets** verwenden `set_num,version,quantity,zerlegt`. Mit `910064-1,1,1,false` erfasst du ein Exemplar, das im Regal bleibt. Nur `true` rechnet seine Teile zum freien Vorrat. Verwende dies nur für vollständig zerlegte Sets, deren Inhalt du nicht schon als lose Teile zählst.
-- **Lose Teile** verwenden `part_num,color_id,quantity`. Die Zeile `98283,71,37` setzt den Bestand dieser Kombination auf 37. Sind mehrere Schubladen betroffen, summiere sie vorher. Mengen sind absolute Zählstände. Du kannst dieselbe Datei mehrfach importieren.
-- **Korrekturen** erfolgen pro Schlüssel. Nicht genannte Zeilen bleiben erhalten. Eine Menge von 0 nimmt die Position aus der Zählung. Beim Wechsel von aufgebaut zu zerlegt setze die bisherige Zeile auf 0 und die neue auf 1. Beide Zustände sind getrennte Schlüssel, damit mehrere Exemplare möglich sind.
-- **CSV** muss UTF-8 sein. Komma oder Semikolon sind möglich. Für lose Teile werden auch die Spalten `Part,Color,Quantity` akzeptiert. Prüfe, dass es Rebrickable-IDs sind. Das Skript verarbeitet keine BrickLink-XML-Dateien oder Bestellhistorien. Bestellungen können auch längst verbaute Teile enthalten.
-- **Prüfungen** fangen unbekannte IDs, doppelte Schlüssel in einer Datei und negative Bestände ab. Bei einem Fehler wird der Import dieser Datei verworfen. Die Prüfung kontrolliert die Existenz der einzelnen IDs, nicht die tatsächliche Produktion einer Farbkombination.
+- **Sets** use `set_num,version,quantity,disassembled`. The row `910064-1,1,1,false` records one set on display. Only `true` makes its parts available. Avoid counting those parts again as loose pieces.
+- **Loose parts** use `part_num,color_id,quantity`. The row `98283,71,37` sets the count to 37. Sum the counts for a given part and color across drawers before importing.
+- **Corrections** replace the quantity of each listed key. Reimporting a file leaves the counts unchanged. Omitted keys keep their previous counts. Set a quantity to zero to clear it. To take a set apart, decrease its assembled count and increase its disassembled count in the same file.
+- **Files** must use UTF-8 and a comma or semicolon delimiter. The importer also accepts `Part,Color,Quantity` for loose parts. Use Rebrickable IDs. BrickLink XML and order histories require conversion first.
+- **Validation** rejects duplicate keys, negative quantities and unknown IDs for positive stock. A failed import rolls back the entire file. The importer checks part and color IDs individually. It cannot confirm whether a part was produced in a particular color.
 
-Eine Abfrage für die nächste Bausession, diesmal mit deinen eigenen Mengen, kannst du in psql ausführen. Ungezählte Positionen bleiben ausdrücklich offen.
+Use this query to compare the building plans with your own collection. A blank count means you have not recorded that item yet. A recorded zero means you counted it and found none.
 
 ```sql
 WITH plan AS (
-    SELECT p.part_num, p.color_id, p.shape, p.color, sum(r.qty) AS bedarf
+    SELECT p.part_num, p.color_id, p.shape, p.color, sum(r.qty) AS required
     FROM parts p JOIN requirements r ON r.part_id = p.id
     JOIN modules m ON m.id = r.module_id
     WHERE m.status = 'planned'
     GROUP BY p.id
 )
-SELECT p.shape, p.color, p.bedarf,
-       coalesce(v.quantity, t.quantity) AS erfasst,
-       CASE WHEN v.quantity IS NOT NULL OR t.quantity IS NOT NULL
-            THEN greatest(0, p.bedarf - coalesce(v.quantity, t.quantity))
-       END AS fehlt
+SELECT p.shape, p.color, p.required,
+       coalesce(a.quantity, l.quantity) AS recorded,
+       CASE WHEN a.quantity IS NOT NULL OR l.quantity IS NOT NULL
+            THEN greatest(0, p.required - coalesce(a.quantity, l.quantity))
+       END AS shortfall
 FROM plan p
-LEFT JOIN lager.verfuegbar v USING (part_num, color_id)
-LEFT JOIN lager.lose_teile t USING (part_num, color_id)
-ORDER BY fehlt DESC NULLS LAST, p.shape;
+LEFT JOIN inventory.available_parts a USING (part_num, color_id)
+LEFT JOIN inventory.loose_parts l USING (part_num, color_id)
+ORDER BY shortfall DESC NULLS LAST, p.shape;
 ```
 
-Eine leere Spalte bedeutet hier „noch kein Bestand erfasst“. Wenn du nur einzelne Schubladen zählst, gilt das Ergebnis nur für diese Teilmenge.
+## Update or stop the lab
 
-## Aktualisieren und anhalten
+- After a catalog update, run `git pull --ff-only` followed by `python3 import_data.py catalog`. Close open transactions first so they cannot block the import. The [catalog guide](catalog/README.md) explains how to prepare a new snapshot or use local exports.
+- Pause the database with `docker compose stop` and resume it with `docker compose up -d --wait`. If startup fails, check `docker compose ps` and `docker compose logs db`.
+- PostgreSQL runs the scripts in `init/` only when the data directory is empty. **Deleting the Docker volume also deletes your inventory.** Keep a separate copy of your CSV files and practice restoring a backup before using real data. The fixed lab password and administrative role are for this isolated container only. Compose publishes no host port.
 
-- Nach einem Katalogupdate im Repo kannst du den neuen Stand mit `git pull --ff-only` und `py fuettern.py katalog` einspielen. Der Import ersetzt die Katalogtabellen in einer Transaktion. Beende vorher offene Transaktionen, weil sie das Update sonst blockieren können.
-- Wie du eigene Rebrickable-Exporte einliest oder den versionierten Datenstand aktualisierst, steht in [katalog/README.md](katalog/README.md).
-- Mit `docker compose stop` pausierst du die Datenbank. `docker compose up -d --wait` startet sie wieder. Bei Startproblemen helfen `docker compose ps` und `docker compose logs db`. Die SQL-Dateien unter `init/` laufen beim ersten Start mit leerem Datenverzeichnis.
-- Die Daten liegen in einem Docker-Volume. **Das Löschen des Volumes entfernt auch die eigene Sammlung.** Bewahre deine CSV-Dateien separat auf und übe ein Backup, bevor du mit echten Beständen experimentierst. Das feste Übungspasswort und der administrative Benutzer sind für das isolierte lokale Lab gedacht.
+## Test and contribute
 
-## Integrationstest
+Run `bash tests/ci.sh` to start a separate Compose project with a fresh volume. The test covers sample data, the exercises, the catalog, repeated imports, rollback on invalid input and a restore into a second database. It removes the test volume on exit.
 
-Mit `bash tests/ci.sh` startet ein separates Compose-Projekt mit einem frischen Volume. Der Test prüft Beispieldaten, WAL-Übung, Katalogimport, wiederholte Bestandsimporte, Rollback bei einer ungültigen Zeile und eine Wiederherstellung in eine zweite Datenbank. Das Test-Volume wird anschließend entfernt. Deine laufende Übungsdatenbank bleibt erhalten.
+Use English for code, identifiers, comments, documentation, examples, commit messages, issues and pull requests. Preserve upstream catalog names and identifiers.
 
-## Quellen zum Nachlesen
+## References
 
-[Rebrickable-Datenbank](https://rebrickable.com/downloads/) · [BrickLink zu Dustmark Keep](https://www.bricklink.com/v2/catalog/catalogitem.page?S=910064-1) · [PostgreSQL 16 zu EXPLAIN](https://www.postgresql.org/docs/16/using-explain.html) · [Sperren](https://www.postgresql.org/docs/16/explicit-locking.html) · [SQL-Dumps](https://www.postgresql.org/docs/16/backup-dump.html) · [WAL](https://www.postgresql.org/docs/16/wal-intro.html)
+[Rebrickable database](https://rebrickable.com/downloads/) · [Dustmark Keep on BrickLink](https://www.bricklink.com/v2/catalog/catalogitem.page?S=910064-1) · [Reading a query plan](https://www.postgresql.org/docs/16/using-explain.html) · [Locking](https://www.postgresql.org/docs/16/explicit-locking.html) · [SQL dumps](https://www.postgresql.org/docs/16/backup-dump.html) · [Write-ahead logging](https://www.postgresql.org/docs/16/wal-intro.html)

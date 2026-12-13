@@ -5,19 +5,20 @@ services:
     environment:
       POSTGRES_DB: castle
       POSTGRES_USER: lab
-      # Dieses Passwort ist nur für den isolierten Übungscontainer gedacht.
-      POSTGRES_PASSWORD: castle-lab-nur-lokal
+      # Use this password only in the isolated lab container.
+      POSTGRES_PASSWORD: castle-lab-local-only
       PSQL_PAGER: cat
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
-      - ./uebungen:/lab:ro
+      - ./exercises:/lab:ro
+      - ./migrations:/migrations:ro
     healthcheck:
       test:
         - CMD-SHELL
         - >-
           pg_isready -q -h 127.0.0.1 -U lab -d castle &&
-          psql -X -U lab -d castle -Atqc 'SELECT 1 FROM public.parts LEFT JOIN lager.lose_teile ON false LIMIT 1' | grep -qx 1
+          psql -X -U lab -d castle -v ON_ERROR_STOP=1 -Atqc 'SELECT 1 FROM rb.sets LIMIT 0'
       interval: 3s
       timeout: 5s
       retries: 30

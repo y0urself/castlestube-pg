@@ -1,4 +1,4 @@
-"""Erzeuge den versionierten, kompakten Katalog aus den fünf lokalen Rebrickable-Exports."""
+"""Build the versioned catalog from five local Rebrickable exports."""
 import argparse
 import csv
 import gzip
@@ -10,7 +10,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from fuettern import CATALOG, SNAPSHOT
+from import_data import CATALOG, SNAPSHOT
 
 
 def project(source, target, columns):
@@ -19,7 +19,7 @@ def project(source, target, columns):
         header = next(rows)
         indices = [header.index(col) for col in columns]
         count = 0
-        # Fester Zeitstempel und kein Dateiname im gzip-Header.
+        # Use a fixed timestamp and omit the original filename from the gzip header.
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, compresslevel=6, mtime=0) as archive:
             with io.TextIOWrapper(archive, encoding='utf-8', newline='') as out:
                 writer = csv.writer(out, lineterminator='\n')
@@ -28,17 +28,17 @@ def project(source, target, columns):
                     if not row:
                         continue
                     if len(row) != len(header):
-                        raise ValueError(f'{source}: Zeile {rows.line_num} hat eine falsche Spaltenzahl')
+                        raise ValueError(f'{source}: wrong number of columns on line {rows.line_num}')
                     writer.writerow([row[i] for i in indices])
                     count += 1
         if not count:
-            raise ValueError(f'{source}: keine Zeilen')
+            raise ValueError(f'{source}: no data rows')
     return {'rows': count, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
 
 
 def build(source, day):
     if source.resolve() == SNAPSHOT.resolve():
-        raise ValueError('Quellordner und Ziel müssen verschieden sein.')
+        raise ValueError('The input and output directories must be different.')
     manifest = {'source': 'https://rebrickable.com/downloads/', 'date': day.isoformat(), 'files': {}}
     with tempfile.TemporaryDirectory() as work:
         for name, columns in sorted(CATALOG.items()):
@@ -55,7 +55,7 @@ def build(source, day):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('ordner', type=Path, help='Lokale Rebrickable-Exporte (*.csv.gz)')
-    parser.add_argument('--stand', type=date.fromisoformat, required=True, help='Datenstand JJJJ-MM-TT')
+    parser.add_argument('directory', type=Path, help='Local Rebrickable exports (*.csv.gz)')
+    parser.add_argument('--date', type=date.fromisoformat, required=True, help='Source date in YYYY-MM-DD format')
     args = parser.parse_args()
-    build(args.ordner, args.stand)
+    build(args.directory, args.date)

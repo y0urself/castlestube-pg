@@ -1,18 +1,20 @@
-# Persönliche Bestände und Katalogdownloads
+# Private inventories and raw catalog exports
 *.csv
 *.csv.*
-!/beispiele/sets.csv
-!/beispiele/teile.csv
-/daten/
+!/examples/sets.csv
+!/examples/parts.csv
 /data/
-/lager/
+/inventory/
 /downloads/
+# Keep data directories from earlier checkouts private.
+/daten/
+/lager/
 *.xml
 *.bsx
 *.io
 *.xlsx
 
-# Lokale PostgreSQL-Daten und Backups
+# Local PostgreSQL data and backups
 /pgdata/
 /backups/
 *.dump
@@ -23,7 +25,7 @@
 *.tar
 *.tar.gz
 
-# Lokale Konfiguration und Python
+# Local settings and Python
 .env
 .env.*
 !.env.example
@@ -35,9 +37,9 @@ __pycache__/
 *.log
 .DS_Store
 
-# Nur die aufbereiteten öffentlichen Katalogtabellen versionieren
-!/katalog/colors.csv.gz
-!/katalog/inventories.csv.gz
-!/katalog/inventory_parts.csv.gz
-!/katalog/parts.csv.gz
-!/katalog/sets.csv.gz
+# Track only the five processed public catalog tables.
+!/catalog/colors.csv.gz
+!/catalog/inventories.csv.gz
+!/catalog/inventory_parts.csv.gz
+!/catalog/parts.csv.gz
+!/catalog/sets.csv.gz
