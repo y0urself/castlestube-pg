@@ -76,7 +76,10 @@ def catalog(script, folder=None):
         folder = SNAPSHOT
         manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
         print('Rebrickable snapshot', manifest['date'], flush=True)
-    script.write('TRUNCATE ' + ', '.join('rb.' + n for n in CATALOG) + ';\n')
+    # Palettes reference the small color table. Its deferred foreign key checks
+    # the replacement IDs at commit, while TRUNCATE would reject the reference.
+    script.write('TRUNCATE ' + ', '.join('rb.' + n for n in CATALOG if n != 'colors') + ';\n')
+    script.write('DELETE FROM rb.colors;\n')
     for name, columns in CATALOG.items():
         path = folder / (name + '.csv.gz')
         if bundled:

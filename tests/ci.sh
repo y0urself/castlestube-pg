@@ -34,8 +34,18 @@ psql_lab castle -f /lab/wal.sql
 expect 150 'SELECT on_hand FROM parts WHERE id=42'
 psql_lab castle -f /lab/prices.sql
 
-# The checkout includes both the catalog and the sample inventory.
+# Try the optional exercise on an existing lab, including a manual first step.
+psql_lab castle -c 'ALTER TABLE modules ADD COLUMN description text'
+psql_lab castle -f /lab/planning.sql
+psql_lab castle -c "INSERT INTO rb.colors VALUES (71, 'Light Bluish Gray');
+    INSERT INTO module_colors VALUES (4, 'walls', 71), (4, 'trim', 71)"
+psql_lab castle -f /lab/planning.sql
+expect 5 'SELECT count(*) FROM modules WHERE description IS NULL'
+
+# The catalog refresh must preserve existing palette references.
 python3 import_data.py catalog
+expect 2 "SELECT count(*) FROM module_colors mc JOIN rb.colors c ON c.id=mc.color_id
+    WHERE mc.module_id=4 AND c.name='Light Bluish Gray'"
 expected_rows=$(python3 -c 'import json; print(json.load(open("catalog/manifest.json"))["files"]["inventory_parts.csv.gz"]["rows"])')
 expect "$expected_rows" 'SELECT count(*) FROM rb.inventory_parts'
 expect 174 "SELECT quantity FROM rb.set_parts WHERE set_num='910064-1' AND version=1 AND part_num='98283' AND color_id=71"

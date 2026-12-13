@@ -4,6 +4,8 @@ Start the lab using the [quick start](README.md#quick-start). These exercises us
 
 For each new SQL session, open a terminal in the project directory and run `docker compose exec db psql -U lab -d castle`. Use `\q` to return to the shell. Check the [solutions](SOLUTIONS.md) when you are ready.
 
+For a hands-on introduction to changing tables and adding rows, try [Plan a building](PLANNING.md). The optional palette step uses the catalog.
+
 ## 1. One shopping list for two buildings
 
 The chapel needs 85 Light Bluish Gray masonry bricks. The keep needs 110. You have 150 in stock. Each building looks feasible on its own.

@@ -28,6 +28,8 @@ The December 12, 2026 snapshot lists 174 Light Bluish Gray bricks and 110 Dark T
 
 The [five exercises](EXERCISES.md) also work without importing the catalog. See [solutions](SOLUTIONS.md) for explanations and sample results.
 
+Want to practice writing data? [Plan a building](PLANNING.md) with `ALTER TABLE`, `INSERT` and `UPDATE`, then use the imported colors to design a palette. This optional exercise works on an existing database.
+
 | In psql | What it does |
 | --- | --- |
 | `\dt` | List the sample tables |
