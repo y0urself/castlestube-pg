@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-bookworm
+    image: postgres:19-bookworm
     network_mode: none
     environment:
       POSTGRES_DB: castle
